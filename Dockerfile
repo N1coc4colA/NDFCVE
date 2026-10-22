@@ -1,5 +1,5 @@
 # Use the official PHP with Apache image
-FROM php:8.1-apache
+FROM php:8.5-apache-trixie
 
 # Install necessary PHP extensions and MariaDB client
 RUN apt-get update && apt-get install -y \
@@ -25,4 +25,3 @@ RUN chmod -R 755 /var/www/html
 EXPOSE 80
 # PHPMailer
 EXPOSE 587
-
