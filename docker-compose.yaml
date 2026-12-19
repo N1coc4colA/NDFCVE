@@ -3,6 +3,4 @@ services:
     build: .
     ports:
       - "80:80"
-
-volumes:
-  cve-serv-data:
+    restart: unless-stopped

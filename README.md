@@ -1,12 +1,13 @@
 # NDFCVE
 
 ![License](https://img.shields.io/badge/license-%20%20GNU%20GPLv3%20-green?style=plastic)
-![PHP](https://img.shields.io/badge/PHP-8.1-777BB4?logo=php)
+![Rust](https://img.shields.io/badge/Rust-1.x-000000?logo=rust)
+![Axum](https://img.shields.io/badge/Axum-0.7-blueviolet)
 ![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker)
 
 **NDFCVE** est une application web de recherche et d'analyse de vulnérabilités CVE (Common Vulnerabilities and Exposures). Elle permet d'interroger plusieurs sources de données de sécurité et de visualiser les informations sur les vulnérabilités de manière intuitive.
 
-## 📋 Table des matières
+## Table des matières
 
 - [Fonctionnalités](#-fonctionnalités)
 - [Prérequis](#-prérequis)
@@ -19,9 +20,7 @@
 - [Contribuer](#-contribuer)
 - [License](#-license)
 
----
-
-## ✨ Fonctionnalités
+## Fonctionnalités
 
 ### 1. Recherche par ID CVE
 - Recherche d'une ou plusieurs CVE par identifiant (format `CVE-YYYY-NNNN`)
@@ -54,28 +53,13 @@
 - Interface responsive et moderne avec Bootstrap 5
 - Loader animé pendant les requêtes
 
----
 
-## 🎛️ Prérequis
+## Prérequis
 
-### Option 1 : Déploiement avec Docker (recommandé)
 - **Docker** version 20.10 ou supérieure
 - **Docker Compose** version 2.0 ou supérieure
 
-### Option 2 : Déploiement manuel
-- **PHP** version 8.1 ou supérieure
-- **Apache** ou **Nginx** comme serveur web
-- Extensions PHP requises :
-  - `curl` (pour les appels API)
-  - `zip` (inclus dans l'image Docker)
-  - `pdo_mysql` (pour une éventuelle base de données)
-- **Connexion Internet** (pour accéder aux API externes)
-
----
-
-## ⚙️ Installation
-
-### Avec Docker (méthode recommandée)
+## Installation
 
 1. **Cloner le dépôt**
    ```bash
@@ -85,7 +69,7 @@
 
 2. **Construire et démarrer les conteneurs**
    ```bash
-   docker-compose up -d --build
+   docker compose up -d --build
    ```
 
 3. **Accéder à l'application**
@@ -97,41 +81,12 @@
 
 4. **Arrêter l'application**
    ```bash
-   docker-compose down
+   docker compose down
    ```
 
-### Installation manuelle
+A noter qu'il est aussi possible de ne pas utiliser Docker, mais de simplement construire le projet Cargo et de le lancer directement.
 
-1. **Cloner le dépôt**
-   ```bash
-   git clone https://github.com/votre-username/NDFCVE.git
-   cd NDFCVE
-   ```
-
-2. **Configurer le serveur web**
-   
-   Configurez Apache/Nginx pour pointer vers le répertoire `src/` comme racine du document.
-
-3. **Vérifier les extensions PHP**
-   ```bash
-   php -m | grep -E 'curl|zip|pdo_mysql'
-   ```
-
-4. **Démarrer le serveur**
-   ```bash
-   # Avec PHP built-in server (développement uniquement)
-   cd src
-   php -S localhost:8000
-   ```
-
-5. **Accéder à l'application**
-   ```
-   http://localhost:8000
-   ```
-
----
-
-## 🚀 Utilisation
+## Utilisation
 
 ### Recherche par ID CVE
 
@@ -155,9 +110,7 @@
    - Les graphiques de distribution
    - La liste des vulnérabilités les plus critiques
 
----
-
-## 🧱 Architecture
+## Architecture
 
 ### Architecture applicative
 
@@ -169,20 +122,21 @@
                  │ HTTP/HTTPS
                  ▼
 ┌─────────────────────────────────────────────────────────┐
-│               Serveur Web (Apache + PHP 8.1)            │
+│              Serveur Web (Rust + Axum + Tokio)          │
 │                                                         │
 │  ┌──────────────────────────────────────────────────┐   │
-│  │  Pages PHP (index.php, keyword.php, results.php) │   │
+│  │  Pages HTML statiques (ServeDir)                 │   │
+│  │  index.html, keyword.html, results.html          │   │
 │  └──────────────────────────────────────────────────┘   │
 │                                                         │
-│  ┌───────────────────────────────────────────-─────┐    │
-│  │         API Proxies (PHP/cURL)                  │    │
-│  │  • circl_proxy.php                              │    │
-│  │  • kev_proxy.php                                │    │
-│  │  • kev_details_proxy.php                        │    │
+│  ┌─────────────────────────────────────────────────┐    │
+│  │         API Proxies (Rust / reqwest)            │    │
+│  │  • GET /api/circl_proxy.php                     │    │
+│  │  • GET /api/kev_proxy.php                       │    │
+│  │  • GET /api/kev_details_proxy.php               │    │
 │  └──────────┬──────────────────────────────────────┘    │
 └─────────────┼───────────────────────────────────────────┘
-              │ API Calls (cURL)
+              │ API Calls (reqwest + rustls)
               ▼
 ┌─────────────────────────────────────────────────────────┐
 │                    API Externes                         │
@@ -199,23 +153,27 @@
 L'application suit une architecture **client-serveur** simple :
 
 #### Frontend (Client)
-- **Pages PHP** : Génération du HTML côté serveur
+- **Pages HTML statiques** : Servies par `tower-http::ServeDir`
 - **JavaScript vanilla** : Logique applicative côté client
 - **Bootstrap 5** : Framework CSS pour l'interface responsive
 - **Chart.js** : Bibliothèque de graphiques pour les visualisations
 - **Bootstrap Icons** : Icônes
 
 #### Backend (Serveur)
-- **PHP 8.1** : Langage serveur
-- **Apache** : Serveur HTTP
+- **Rust** : Langage serveur
+- **Axum 0.7** : Framework web asynchrone
+- **Tokio** : Runtime asynchrone
+- **reqwest** : Client HTTP avec TLS via `rustls` (pas de dépendance OpenSSL)
 - **API Proxies** : Couche d'abstraction pour éviter les problèmes CORS
-  - Valide les entrées utilisateur
-  - Appelle les API externes via cURL
+  - Valide les entrées utilisateur (format CVE)
+  - Appelle les API externes
   - Retourne les données au format JSON
 
 #### Conteneurisation
 - **Docker** : Isolation de l'environnement
 - **Docker Compose** : Orchestration des services
+- **Build multi-stage** : `rust:1-alpine` pour la compilation, `alpine:latest` pour l'exécution
+- **Binaire statique musl** : Aucune dépendance glibc au runtime
 
 ### Flux de données
 
@@ -223,10 +181,10 @@ L'application suit une architecture **client-serveur** simple :
 ```
 User Input (CVE ID)
     → JavaScript validation (format CVE-YYYY-NNNN)
-    → API Proxy (circl_proxy.php)
+    → API Proxy (/api/circl_proxy.php)
     → CIRCL CVE API
     → Response (CVE details)
-    → Display in results.php
+    → Display in results.html
 ```
 
 #### Recherche par mot-clé
@@ -235,7 +193,7 @@ User Input (keyword + time range)
     → JavaScript (keyword.js)
     → NVD API (direct fetch)
     → For each CVE:
-        → KEV API via kev_proxy.php
+        → KEV API via /api/kev_proxy.php
         → EPSS API (direct fetch)
     → Data enrichment & aggregation
     → Statistical analysis
@@ -243,9 +201,7 @@ User Input (keyword + time range)
     → Display results
 ```
 
----
-
-## 🔗 Sources de données / API
+## Sources de données / API
 
 L'application interroge plusieurs sources de données publiques sur les vulnérabilités :
 
@@ -299,43 +255,41 @@ L'application interroge plusieurs sources de données publiques sur les vulnéra
 
 ### Proxies API
 
-Pour éviter les problèmes CORS (Cross-Origin Resource Sharing), l'application utilise des proxies PHP côté serveur :
+Pour éviter les problèmes CORS (Cross-Origin Resource Sharing), l'application expose des proxies côté serveur (implémentés en Rust, mais conservant les chemins `.php` historiques pour compatibilité avec le frontend) :
 
 | Proxy | API cible | Fonction |
 |-------|-----------|----------|
-| `circl_proxy.php` | CIRCL CVE API | Récupération des détails CVE |
-| `kev_proxy.php` | KEV API (exists) | Vérification présence dans KEV |
-| `kev_details_proxy.php` | KEV API (details) | Détails KEV d'une CVE |
+| `/api/circl_proxy.php` | CIRCL CVE API | Récupération des détails CVE |
+| `/api/kev_proxy.php` | KEV API (exists) | Vérification présence dans KEV |
+| `/api/kev_details_proxy.php` | KEV API (details) | Détails KEV d'une CVE |
 
-**Avantages des proxies** :
-- ✅ Évite les erreurs CORS
-- ✅ Validation des entrées côté serveur
-- ✅ Possibilité de cache/logging
-- ✅ Masquage des clés API (si nécessaire)
-- ✅ Gestion d'erreurs standardisée
-
----
-
-## 📁 Structure du projet
+## Structure du projet
 
 ```
 NDFCVE/
 ├── docker-compose.yaml          # Configuration Docker Compose
-├── Dockerfile                   # Image Docker de l'application
+├── Dockerfile                   # Image Docker multi-stage (Alpine)
+├── Cargo.toml                   # Dépendances Rust
+├── Cargo.lock                   # Verrouillage des versions
 ├── LICENSE                      # Licence du projet
 ├── README.md                    # Documentation (ce fichier)
 ├── robots.txt                   # Règles pour les robots d'indexation
 ├── security.txt                 # Informations de sécurité
 │
-└── src/                         # Code source de l'application
-    ├── index.php                # Page d'accueil - Recherche par ID CVE
-    ├── keyword.php              # Page de recherche par mot-clé
-    ├── results.php              # Page d'affichage des résultats
-    │
-    ├── api/                     # Proxies API
-    │   ├── circl_proxy.php      # Proxy pour CIRCL CVE API
-    │   ├── kev_proxy.php        # Proxy pour KEV existence check
-    │   └── kev_details_proxy.php # Proxy pour KEV details
+├── src/                         # Code source Rust
+│   ├── main.rs                  # Point d'entrée, routes Axum, validation CVE
+│   ├── circl.rs                 # Client HTTP pour CIRCL CVE API
+│   └── kev.rs                   # Client HTTP pour KEV API
+│
+└── static/                      # Ressources statiques servies par ServeDir
+    ├── index.html               # Page d'accueil - Recherche par ID CVE
+    ├── keyword.html             # Page de recherche par mot-clé
+    ├── results.html             # Page d'affichage des résultats
+    ├── security.txt             # Copie de security.txt (servie par HTTP)
+    ├── robots.txt               # Copie de robots.txt (servie par HTTP)
+    ├── .well-known/             # Emplacement standard pour security.txt
+    │   ├── security.txt
+    │   └── robots.txt
     │
     ├── assets/                  # Ressources statiques
     │   ├── favicon.svg          # Icône de l'application
@@ -363,14 +317,15 @@ NDFCVE/
         └── modals.html          # Modales Bootstrap
 ```
 
----
-
-## 🛠️ Technologies utilisées
+## Technologies utilisées
 
 ### Backend
-- **PHP 8.1** - Langage serveur
-- **Apache** - Serveur HTTP
-- **cURL** - Client HTTP pour appels API
+- **Rust** - Langage serveur
+- **Axum** - Framework web asynchrone
+- **Tokio** - Runtime asynchrone
+- **reqwest** - Client HTTP (TLS via `rustls`, pas d'OpenSSL)
+- **serde / serde_json** - Sérialisation JSON
+- **anyhow** - Gestion d'erreurs
 
 ### Frontend
 - **HTML5** - Structure
@@ -383,6 +338,8 @@ NDFCVE/
 ### DevOps
 - **Docker** - Conteneurisation
 - **Docker Compose** - Orchestration
+- **Alpine Linux** - Image de base (build et runtime)
+- **musl libc** - Binaire statique, aucune dépendance glibc
 
 ### APIs externes
 - CIRCL CVE API
@@ -390,45 +347,6 @@ NDFCVE/
 - NVD API (NIST)
 - FIRST EPSS API
 
----
-
-## 🤝 Contribuer
-
-Les contributions sont les bienvenues ! Pour contribuer :
-
-1. **Forkez** le projet
-2. **Créez** une branche pour votre fonctionnalité (`git checkout -b feature/AmazingFeature`)
-3. **Committez** vos changements (`git commit -m 'Add some AmazingFeature'`)
-4. **Pushez** vers la branche (`git push origin feature/AmazingFeature`)
-5. **Ouvrez** une Pull Request
-
-### Suggestions d'améliorations
-- [ ] Ajout d'une base de données pour le cache des résultats
-- [ ] Support de l'authentification API NVD pour augmenter les limites de taux
-- [ ] Export des résultats en CSV/JSON
-- [ ] Historique des recherches
-- [ ] Système de favoris
-- [ ] Mode sombre
-- [ ] Internationalisation (i18n)
-
----
-
-## 📄 License
+## License
 
 Ce projet est sous licence GNU General Public License v3.0. Voir le fichier [LICENSE](LICENSE) pour plus de détails.
-
----
-
-## 📧 Contact
-
-Pour toute question ou suggestion, n'hésitez pas à ouvrir une issue sur GitHub.
-
----
-
-## 🙏 Remerciements
-
-- **CIRCL** pour leur API CVE
-- **CISA** pour le catalogue KEV
-- **NIST** pour la base de données NVD
-- **FIRST** pour l'API EPSS
-- La communauté open source pour les outils et frameworks utilisés

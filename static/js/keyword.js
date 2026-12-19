@@ -121,7 +121,7 @@ async function enrichVulnerabilities(vulnerabilities) {
 
             // Check KEV status
             try {
-                const kevResp = await fetch(`api/kev_proxy.php?cve=${cveId}`);
+                const kevResp = await fetch(`api/kev_proxy?cve=${cveId}`);
                 if (kevResp.ok) {
                     const kevData = await kevResp.json();
                     vuln.inKEV = kevData.exists === true;

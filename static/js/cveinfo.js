@@ -280,7 +280,7 @@ function renderDetailContent(vuln, kevData, kevExists, cvssWithScores, cvssData,
 
 async function checkKevExists(cveId) {
     try {
-        const resp = await fetch(`api/kev_proxy.php?cve=${encodeURIComponent(cveId)}`);
+        const resp = await fetch(`api/kev_proxy?cve=${encodeURIComponent(cveId)}`);
         if (!resp.ok) return false;
         const data = await resp.json();
         return data.exists === true;

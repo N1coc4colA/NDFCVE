@@ -7,7 +7,7 @@ const cvePattern = /^CVE-\d{4}-\d{4,}$/;
 // KEV checker configuration
 // CIRCL CVE API base (we'll append the CVE ID)
 // const CIRCL_BASE = 'https://cve.circl.lu/api/cve/';
-const CIRCL_BASE = 'api/circl_proxy.php?cve=';
+const CIRCL_BASE = 'api/circl_proxy?cve=';
 const KEV_DEBOUNCE_MS = 450; // debounce typing to avoid many requests
 
 // simple debounce helper
@@ -155,8 +155,8 @@ cveForm.addEventListener('submit', function(e) {
         .map(input => input.value.trim())
         .filter(val => cvePattern.test(val));
     if (cveInputs.length === 0) return;
-    // Redirige vers results.php avec les CVE en paramètre GET
-    window.location.href = `results.php?cveIds=${encodeURIComponent(cveInputs.join(','))}`;
+    // Redirige vers results.html avec les CVE en paramètre GET
+    window.location.href = `results.html?cveIds=${encodeURIComponent(cveInputs.join(','))}`;
 });
 
 clearCVEsBtn.addEventListener('click', function() {

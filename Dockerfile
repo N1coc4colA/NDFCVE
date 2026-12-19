@@ -1,27 +1,34 @@
-# Use the official PHP with Apache image
-FROM php:8.5-apache-trixie
+# ---- Build stage ----
+FROM rust:1-alpine AS builder
 
-# Install necessary PHP extensions and MariaDB client
-RUN apt-get update && apt-get install -y \
-    libzip-dev \
-    zip \
-    mariadb-client \
-    && docker-php-ext-install zip pdo_mysql
+RUN apk add --no-cache musl-dev
+RUN rustup target add x86_64-unknown-linux-musl
 
-# Copy all files from the root directory to the Apache document root
-COPY ./src /var/www/html/
+WORKDIR /build
 
-RUN mkdir -p /var/www/html/well-known
-COPY ./security.txt /var/www/html/security.txt
-COPY ./robots.txt /var/www/html/robots.txt
-COPY ./security.txt /var/www/html/well-known/security.txt
-COPY ./robots.txt /var/www/html/well-known/robots.txt
+COPY Cargo.toml Cargo.lock* ./
+COPY src ./src
 
-# Set correct permissions for Apache
-RUN chown -R www-data:www-data /var/www/html
-RUN chmod -R 755 /var/www/html
+RUN cargo build --release --target x86_64-unknown-linux-musl
 
-# Expose port 80
+# ---- Runtime stage ----
+FROM alpine:latest
+
+RUN apk add --no-cache ca-certificates
+
+WORKDIR /app
+
+COPY --from=builder /build/target/x86_64-unknown-linux-musl/release/cve-serv /app/cve-serv
+COPY static /app/static
+COPY security.txt /app/static/security.txt
+COPY robots.txt /app/static/robots.txt
+RUN mkdir -p /app/static/.well-known \
+    && cp /app/static/security.txt /app/static/.well-known/security.txt \
+    && cp /app/static/robots.txt /app/static/.well-known/robots.txt
+
 EXPOSE 80
-# PHPMailer
-EXPOSE 587
+
+ENV STATIC_DIR=/app/static
+ENV PORT=80
+
+CMD ["/app/cve-serv"]
