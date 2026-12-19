@@ -2,23 +2,22 @@
 
 ![License](https://img.shields.io/badge/license-%20%20GNU%20GPLv3%20-green?style=plastic)
 ![Rust](https://img.shields.io/badge/Rust-1.x-000000?logo=rust)
-![Axum](https://img.shields.io/badge/Axum-0.7-blueviolet)
+![Axum](https://img.shields.io/badge/Axum-blueviolet)
 ![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker)
 
 **NDFCVE** est une application web de recherche et d'analyse de vulnérabilités CVE (Common Vulnerabilities and Exposures). Elle permet d'interroger plusieurs sources de données de sécurité et de visualiser les informations sur les vulnérabilités de manière intuitive.
 
 ## Table des matières
 
-- [Fonctionnalités](#-fonctionnalités)
-- [Prérequis](#-prérequis)
-- [Installation](#-installation)
-- [Utilisation](#-utilisation)
-- [Architecture](#-architecture)
-- [Sources de données / API](#-sources-de-données--api)
-- [Structure du projet](#-structure-du-projet)
-- [Technologies utilisées](#-technologies-utilisées)
-- [Contribuer](#-contribuer)
-- [License](#-license)
+- [Fonctionnalités](#fonctionnalités)
+- [Prérequis](#prérequis)
+- [Installation](#installation)
+- [Utilisation](#utilisation)
+- [Architecture](#architecture)
+- [Sources de données / API](#sources-de-données--api)
+- [Structure du projet](#structure-du-projet)
+- [Technologies utilisées](#technologies-utilisées)
+- [License](#license)
 
 ## Fonctionnalités
 
