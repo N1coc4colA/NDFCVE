@@ -14,6 +14,9 @@ use std::net::SocketAddr;
 use tokio::signal;
 use tower_http::{cors::CorsLayer, services::ServeDir};
 
+static ROBOTS_TXT: &str = include_str!("../robots.txt");
+static SECURITY_TXT: &str = include_str!("../security.txt");
+
 #[derive(Deserialize)]
 struct CveQuery {
     cve: Option<String>,
@@ -45,6 +48,14 @@ fn validate_cve(raw: Option<String>) -> Result<String, (StatusCode, serde_json::
         ));
     }
     Ok(raw)
+}
+
+async fn robots() -> Response {
+    ([(header::CONTENT_TYPE, "text/plain; charset=utf-8")], ROBOTS_TXT).into_response()
+}
+
+async fn security() -> Response {
+    ([(header::CONTENT_TYPE, "text/plain; charset=utf-8")], SECURITY_TXT).into_response()
 }
 
 async fn circl_proxy(Query(q): Query<CveQuery>) -> Response {
@@ -153,6 +164,10 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/kev_proxy", get(kev_proxy))
         .route("/api/kev_details_proxy", get(kev_details_proxy))
         .route("/api/health", get(health))
+        .route("/robots.txt", get(robots))
+        .route("/security.txt", get(security))
+        .route("/.well-known/security.txt", get(security))
+        .route("/.well-known/robots.txt", get(robots))
         .fallback_service(ServeDir::new(static_dir))
         .layer(cors);
 

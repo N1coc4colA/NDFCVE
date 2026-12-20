@@ -1,1 +1,1 @@
-Contact: mailto:devs@example.com
+Contact: dev@example.com
