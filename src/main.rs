@@ -11,15 +11,27 @@ use axum::{
 use serde::Deserialize;
 use serde_json::json;
 use std::net::SocketAddr;
+use std::sync::Arc;
 use tokio::signal;
 use tower_http::{cors::CorsLayer, services::ServeDir};
+use anyhow::Context;
 
-static ROBOTS_TXT: &str = include_str!("../robots.txt");
-static SECURITY_TXT: &str = include_str!("../security.txt");
+#[derive(Clone)]
+struct AppState {
+    robots_txt: Arc<String>,
+    security_txt: Arc<String>,
+}
 
 #[derive(Deserialize)]
 struct CveQuery {
     cve: Option<String>,
+}
+
+async fn load_text_file(path: &str) -> anyhow::Result<Arc<String>> {
+    let content = tokio::fs::read_to_string(path)
+        .await
+        .with_context(|| format!("failed to read {path}"))?;
+    Ok(Arc::new(content))
 }
 
 fn validate_cve(raw: Option<String>) -> Result<String, (StatusCode, serde_json::Value)> {
@@ -50,12 +62,20 @@ fn validate_cve(raw: Option<String>) -> Result<String, (StatusCode, serde_json::
     Ok(raw)
 }
 
-async fn robots() -> Response {
-    ([(header::CONTENT_TYPE, "text/plain; charset=utf-8")], ROBOTS_TXT).into_response()
+async fn robots(axum::extract::State(state): axum::extract::State<AppState>) -> Response {
+    (
+        [(header::CONTENT_TYPE, "text/plain; charset=utf-8")],
+        state.robots_txt.as_ref().clone(),
+    )
+        .into_response()
 }
 
-async fn security() -> Response {
-    ([(header::CONTENT_TYPE, "text/plain; charset=utf-8")], SECURITY_TXT).into_response()
+async fn security(axum::extract::State(state): axum::extract::State<AppState>) -> Response {
+    (
+        [(header::CONTENT_TYPE, "text/plain; charset=utf-8")],
+        state.security_txt.as_ref().clone(),
+    )
+        .into_response()
 }
 
 async fn circl_proxy(Query(q): Query<CveQuery>) -> Response {
@@ -157,6 +177,15 @@ async fn main() -> anyhow::Result<()> {
     let cors = CorsLayer::new().allow_origin(tower_http::cors::Any);
 
     let static_dir = std::env::var("STATIC_DIR").unwrap_or_else(|_| "static".to_string());
+    let robots_path = std::env::var("ROBOTS_PATH").unwrap_or_else(|_| "robots.txt".to_string());
+    let security_path =
+        std::env::var("SECURITY_PATH").unwrap_or_else(|_| "security.txt".to_string());
+
+    let state = AppState {
+        robots_txt: load_text_file(&robots_path).await?,
+        security_txt: load_text_file(&security_path).await?,
+    };
+    println!("Loaded {robots_path} and {security_path}");
 
     // ServeDir handles /index.html, /keyword.html, /results.html, /styles/*, /js/*, /assets/*
     let app = Router::new()
@@ -169,7 +198,8 @@ async fn main() -> anyhow::Result<()> {
         .route("/.well-known/security.txt", get(security))
         .route("/.well-known/robots.txt", get(robots))
         .fallback_service(ServeDir::new(static_dir))
-        .layer(cors);
+        .layer(cors)
+        .with_state(state);
 
     let port: u16 = std::env::var("PORT")
         .ok()

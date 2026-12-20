@@ -3,4 +3,7 @@ services:
     build: .
     ports:
       - "80:80"
+    environment:
+      - SECURITY_PATH=${SECURITY_PATH:-/app/static/security.txt}
+      - ROBOTS_PATH=${ROBOTS_PATH:-/app/static/robots.txt}
     restart: unless-stopped
