@@ -1,6 +1,6 @@
 services:
   cve-serv:
-    build: .
+    image: n1coc4cola/ndfcve:latest
     ports:
       - "80:80"
     environment:
